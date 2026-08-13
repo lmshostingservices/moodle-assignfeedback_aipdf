@@ -1,0 +1,102 @@
+{{!
+    AI PDF Annotator Template
+
+    @template assignfeedback_aipdf/annotator
+
+    Example context (json):
+    {
+        "gradeid": 123,
+        "userid": 456,
+        "pdfcount": 2
+    }
+}}
+<div id="aipdf-container" class="aipdf-container" data-gradeid="{{gradeid}}" data-userid="{{userid}}">
+    <div class="aipdf-toolbar">
+        <div class="aipdf-toolbar-group">
+            <button type="button" class="btn btn-sm btn-secondary aipdf-tool active" data-tool="highlight" title="{{#str}}highlight, assignfeedback_aipdf{{/str}}">
+                <i class="fa fa-paint-brush"></i> Highlight
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary aipdf-tool" data-tool="underline" title="{{#str}}underline, assignfeedback_aipdf{{/str}}">
+                <i class="fa fa-underline"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary aipdf-tool" data-tool="strikethrough" title="{{#str}}strikethrough, assignfeedback_aipdf{{/str}}">
+                <i class="fa fa-strikethrough"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary aipdf-tool" data-tool="comment" title="{{#str}}comment, assignfeedback_aipdf{{/str}}">
+                <i class="fa fa-comment"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary aipdf-tool" data-tool="freehand" title="{{#str}}freehand, assignfeedback_aipdf{{/str}}">
+                <i class="fa fa-pencil"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary aipdf-tool" data-tool="textbox" title="{{#str}}textbox, assignfeedback_aipdf{{/str}}">
+                <i class="fa fa-font"></i>
+            </button>
+        </div>
+
+        <div class="aipdf-toolbar-group">
+            <button type="button" class="btn btn-sm aipdf-color active" data-color="#ffff00" style="background:#ffff00;" title="Yellow"></button>
+            <button type="button" class="btn btn-sm aipdf-color" data-color="#ff6b6b" style="background:#ff6b6b;" title="Red"></button>
+            <button type="button" class="btn btn-sm aipdf-color" data-color="#4ecdc4" style="background:#4ecdc4;" title="Green"></button>
+            <button type="button" class="btn btn-sm aipdf-color" data-color="#45b7d1" style="background:#45b7d1;" title="Blue"></button>
+        </div>
+
+        <div class="aipdf-toolbar-group">
+            <button type="button" class="btn btn-sm btn-secondary" id="aipdf-undo" title="{{#str}}undo, assignfeedback_aipdf{{/str}}">
+                <i class="fa fa-undo"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" id="aipdf-redo" title="{{#str}}redo, assignfeedback_aipdf{{/str}}">
+                <i class="fa fa-repeat"></i>
+            </button>
+        </div>
+
+        <div class="aipdf-toolbar-group aipdf-ai-tools">
+            <span class="aipdf-ai-label">AI:</span>
+            <button type="button" class="btn btn-sm btn-info aipdf-ai-btn" data-action="improve">
+                <i class="fa fa-magic"></i> Improve
+            </button>
+            <button type="button" class="btn btn-sm btn-info aipdf-ai-btn" data-action="align">
+                <i class="fa fa-check"></i> Align
+            </button>
+            <button type="button" class="btn btn-sm btn-info aipdf-ai-btn" data-action="student">
+                <i class="fa fa-user"></i> Student-friendly
+            </button>
+        </div>
+
+        <div class="aipdf-toolbar-group aipdf-toolbar-right">
+            <button type="button" class="btn btn-sm btn-primary" id="aipdf-save">
+                <i class="fa fa-save"></i> Save
+            </button>
+        </div>
+    </div>
+
+    <div class="aipdf-viewer">
+        <div class="aipdf-page-controls">
+            <button type="button" class="btn btn-sm btn-secondary" id="aipdf-prev">
+                <i class="fa fa-chevron-left"></i>
+            </button>
+            <span id="aipdf-page-info">Page 1 of 1</span>
+            <button type="button" class="btn btn-sm btn-secondary" id="aipdf-next">
+                <i class="fa fa-chevron-right"></i>
+            </button>
+            <span class="aipdf-separator">|</span>
+            <button type="button" class="btn btn-sm btn-secondary" id="aipdf-zoom-out">
+                <i class="fa fa-search-minus"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" id="aipdf-zoom-in">
+                <i class="fa fa-search-plus"></i>
+            </button>
+        </div>
+
+        <div class="aipdf-canvas-container">
+            <canvas id="aipdf-canvas"></canvas>
+            <svg id="aipdf-svg-layer"></svg>
+        </div>
+    </div>
+
+    <div class="aipdf-status">
+        <span id="aipdf-credits-required" class="text-info"></span>
+        <span id="aipdf-loading" class="text-muted" style="display:none;">
+            <i class="fa fa-spinner fa-spin"></i> {{#str}}loading, assignfeedback_aipdf{{/str}}
+        </span>
+    </div>
+</div>
