@@ -12,6 +12,7 @@ define(['jquery', 'core/ajax'], function($, Ajax) {
     const init = function(config) {
         const gradeid = config.gradeid || 0;
 
+        // eslint-disable-next-line promise/catch-or-return
         Ajax.call([{
             methodname: 'assignfeedback_aipdf_get_annotations',
             args: {
@@ -19,6 +20,7 @@ define(['jquery', 'core/ajax'], function($, Ajax) {
                 assignmentid: 0,
             }
         }])[0].then(function(response) {
+            // eslint-disable-next-line promise/always-return
             if (response.success && response.annotations) {
                 displayAnnotationsSummary(JSON.parse(response.annotations));
             }
@@ -27,13 +29,15 @@ define(['jquery', 'core/ajax'], function($, Ajax) {
 
     const displayAnnotationsSummary = function(annotations) {
         const container = $('#aipdf-viewer-container');
-        if (!container.length) return;
+        if (!container.length) {
+ return;
+}
 
         let html = '<div class="aipdf-feedback-summary">';
         html += '<h4>Feedback Annotations</h4>';
         html += '<ul class="aipdf-annotation-list">';
 
-        annotations.forEach(function(ann, idx) {
+        annotations.forEach(function(ann) {
             let content = '';
             if (ann.comment) {
                 content = ann.comment;

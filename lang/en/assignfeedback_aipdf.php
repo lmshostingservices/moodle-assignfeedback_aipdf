@@ -24,7 +24,35 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['pluginname'] = 'AI PDF Grader';
+$string['ai_align'] = 'Align to criteria';
+$string['ai_apply'] = 'Apply suggestion';
+$string['ai_discard'] = 'Discard';
+$string['ai_generating'] = 'Generating AI feedback...';
+$string['ai_improve'] = 'Improve clarity';
+$string['ai_student'] = 'Student-friendly';
+$string['ai_suggestion'] = 'AI Suggestion';
+$string['ai_summarize'] = 'Summarize feedback';
+$string['aipdf:use'] = 'Use AI PDF Grader for annotations';
+$string['aipdf:useai'] = 'Use AI assistance features';
+$string['aipdf:view'] = 'View AI PDF annotations';
+$string['annotation_deleted'] = 'Annotation deleted';
+$string['annotator_title'] = 'AI PDF Annotator';
+$string['autosave'] = 'Auto-saving...';
+$string['clear_all'] = 'Clear all annotations';
+$string['clear_confirm'] = 'Are you sure you want to clear all annotations? This cannot be undone.';
+$string['color_blue'] = 'Blue';
+$string['color_green'] = 'Green';
+$string['color_red'] = 'Red';
+$string['color_yellow'] = 'Yellow';
+$string['comment'] = 'Comment';
+$string['credit_per_page'] = '1 credit per PDF page';
+$string['credits_consumed'] = 'Credits consumed: {$a}';
+$string['credits_remaining'] = 'Credits remaining: {$a}';
+$string['credits_required'] = 'Credits required: {$a}';
+$string['default'] = 'Enabled by default';
+$string['default_help'] = 'If enabled, this feedback method will be enabled for all new assignments.';
+$string['delete_annotation'] = 'Delete annotation';
+$string['edit_annotation'] = 'Edit annotation';
 $string['enabled'] = 'AI PDF Grader';
 $string['enabled_help'] = 'Enable AI-powered PDF annotation for assignment feedback. When enabled, teachers can open a student\'s submitted PDF in the AI PDF Annotator directly from the grading interface.
 
@@ -33,86 +61,49 @@ The annotator provides seven annotation tools: Highlight (colour-coded text high
 AI assistance tools let teachers select any annotation and request: Improve clarity (rewrites the comment in clearer language), Align to criteria (rewrites the comment to reference the assignment rubric), Summarise feedback (condenses long comments), or Student-friendly (rewrites the comment in accessible plain language). Each AI suggestion is shown as a preview that teachers can apply or discard.
 
 The annotated PDF can be exported as a downloadable file with all annotations rendered directly onto the pages — ready to share with students or store for compliance. Credit cost: 1 credit per PDF page processed.';
-$string['default'] = 'Enabled by default';
-$string['default_help'] = 'If enabled, this feedback method will be enabled for all new assignments.';
-
-$string['nopdfsubmission'] = 'No PDF files found in this submission. AI PDF Grader works with PDF submissions only.';
-$string['annotator_title'] = 'AI PDF Annotator';
-$string['loading'] = 'Loading PDF...';
-$string['saving'] = 'Saving annotations...';
-$string['saved'] = 'Annotations saved';
-$string['autosave'] = 'Auto-saving...';
-$string['recovered'] = 'Recovered unsaved annotations';
-
-$string['credits_required'] = 'Credits required: {$a}';
-$string['credits_remaining'] = 'Credits remaining: {$a}';
-$string['credits_consumed'] = 'Credits consumed: {$a}';
-$string['insufficient_credits'] = 'Insufficient credits. You need {$a->required} credits but only have {$a->available}.';
-$string['credit_per_page'] = '1 credit per PDF page';
-
-$string['highlight'] = 'Highlight';
-$string['underline'] = 'Underline';
-$string['strikethrough'] = 'Strikethrough';
-$string['comment'] = 'Comment';
-$string['freehand'] = 'Freehand draw';
-$string['textbox'] = 'Text box';
-$string['stamp'] = 'Stamp';
-
-$string['ai_improve'] = 'Improve clarity';
-$string['ai_align'] = 'Align to criteria';
-$string['ai_summarize'] = 'Summarize feedback';
-$string['ai_student'] = 'Student-friendly';
-$string['ai_generating'] = 'Generating AI feedback...';
-$string['ai_suggestion'] = 'AI Suggestion';
-$string['ai_apply'] = 'Apply suggestion';
-$string['ai_discard'] = 'Discard';
-
-$string['page'] = 'Page';
-$string['of'] = 'of';
-$string['zoom_in'] = 'Zoom in';
-$string['zoom_out'] = 'Zoom out';
-$string['zoom_fit'] = 'Fit to width';
-$string['rotate'] = 'Rotate';
-
-$string['delete_annotation'] = 'Delete annotation';
-$string['edit_annotation'] = 'Edit annotation';
-$string['annotation_deleted'] = 'Annotation deleted';
-
+$string['error:aiservicefailed'] = 'AI service temporarily unavailable. Please try again.';
+$string['error:nopdf'] = 'No PDF file found in this submission.';
+$string['error:notconfigured'] = 'AI PDF Grader is not configured. Please set up your Site ID and API Key.';
+$string['error:savefailed'] = 'Failed to save annotations. Please try again.';
+$string['export_complete'] = 'Annotated PDF ready for download';
 $string['export_pdf'] = 'Export annotated PDF';
 $string['exporting'] = 'Generating annotated PDF...';
-$string['export_complete'] = 'Annotated PDF ready for download';
-
-$string['color_red'] = 'Red';
-$string['color_yellow'] = 'Yellow';
-$string['color_green'] = 'Green';
-$string['color_blue'] = 'Blue';
-
-$string['stamp_correct'] = 'Correct';
-$string['stamp_incorrect'] = 'Incorrect';
-$string['stamp_excellent'] = 'Excellent';
-$string['stamp_needswork'] = 'Needs work';
-
-$string['undo'] = 'Undo';
-$string['redo'] = 'Redo';
-$string['clear_all'] = 'Clear all annotations';
-$string['clear_confirm'] = 'Are you sure you want to clear all annotations? This cannot be undone.';
+$string['freehand'] = 'Freehand draw';
+$string['highlight'] = 'Highlight';
+$string['insufficient_credits'] = 'Insufficient credits. You need {$a->required} credits but only have {$a->available}.';
+$string['loading'] = 'Loading PDF...';
+$string['nopdfsubmission'] = 'No PDF files found in this submission. AI PDF Grader works with PDF submissions only.';
+$string['of'] = 'of';
+$string['page'] = 'Page';
+$string['pluginname'] = 'AI PDF Grader';
 
 $string['privacy:metadata:assignfeedback_aipdf'] = 'Stores PDF annotations made by teachers for feedback.';
 $string['privacy:metadata:assignfeedback_aipdf:annotations'] = 'The annotation data in JSON format.';
 $string['privacy:metadata:assignfeedback_aipdf_usage'] = 'Tracks credit usage for PDF grading.';
-$string['privacy:metadata:assignfeedback_aipdf_usage:userid'] = 'The user who consumed credits.';
 $string['privacy:metadata:assignfeedback_aipdf_usage:credits'] = 'The number of credits consumed.';
+$string['privacy:metadata:assignfeedback_aipdf_usage:userid'] = 'The user who consumed credits.';
+$string['recovered'] = 'Recovered unsaved annotations';
+$string['redo'] = 'Redo';
+$string['rotate'] = 'Rotate';
+$string['saved'] = 'Annotations saved';
+$string['saving'] = 'Saving annotations...';
 
-$string['settings_siteid'] = 'Site ID';
-$string['settings_siteid_desc'] = 'Your AI Grader Site ID from lms-labs.com (leave empty to use Central Config).';
+
 $string['settings_apikey'] = 'API Key';
 $string['settings_apikey_desc'] = 'Your AI Grader API Key from lms-labs.com (leave empty to use Central Config).';
+$string['settings_siteid'] = 'Site ID';
+$string['settings_siteid_desc'] = 'Your AI Grader Site ID from lms-labs.com (leave empty to use Central Config).';
+$string['stamp'] = 'Stamp';
+$string['stamp_correct'] = 'Correct';
+$string['stamp_excellent'] = 'Excellent';
+$string['stamp_incorrect'] = 'Incorrect';
+$string['stamp_needswork'] = 'Needs work';
+$string['strikethrough'] = 'Strikethrough';
+$string['textbox'] = 'Text box';
+$string['underline'] = 'Underline';
 
-$string['aipdf:use'] = 'Use AI PDF Grader for annotations';
-$string['aipdf:useai'] = 'Use AI assistance features';
-$string['aipdf:view'] = 'View AI PDF annotations';
 
-$string['error:notconfigured'] = 'AI PDF Grader is not configured. Please set up your Site ID and API Key.';
-$string['error:nopdf'] = 'No PDF file found in this submission.';
-$string['error:savefailed'] = 'Failed to save annotations. Please try again.';
-$string['error:aiservicefailed'] = 'AI service temporarily unavailable. Please try again.';
+$string['undo'] = 'Undo';
+$string['zoom_fit'] = 'Fit to width';
+$string['zoom_in'] = 'Zoom in';
+$string['zoom_out'] = 'Zoom out';

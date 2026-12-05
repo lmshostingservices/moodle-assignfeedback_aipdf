@@ -6,8 +6,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-define(['jquery', 'core/ajax', 'core/notification', 'core/str', 'core/templates'], 
-function($, Ajax, Notification, Str, Templates) {
+/* global pdfjsLib */
+define(['jquery', 'core/ajax', 'core/notification', 'core/str'],
+function($, Ajax, Notification, Str) {
     'use strict';
 
     const AUTOSAVE_INTERVAL = 5000;
@@ -32,14 +33,6 @@ function($, Ajax, Notification, Str, Templates) {
         pdfFiles: [],
     };
 
-    const tools = {
-        highlight: { cursor: 'text', color: '#ffff00' },
-        underline: { cursor: 'text', color: '#00ff00' },
-        strikethrough: { cursor: 'text', color: '#ff0000' },
-        comment: { cursor: 'crosshair', color: '#ffa500' },
-        freehand: { cursor: 'crosshair', color: '#0000ff' },
-        textbox: { cursor: 'text', color: '#000000' },
-    };
 
     const init = function(config) {
         state.gradeid = config.gradeid || 0;
@@ -47,7 +40,9 @@ function($, Ajax, Notification, Str, Templates) {
         state.assignmentid = config.assignmentid || 0;
         state.cmid = config.cmid || 0;
 
+        // eslint-disable-next-line promise/catch-or-return
         loadPdfFiles().then(function() {
+            // eslint-disable-next-line promise/always-return
             if (state.pdfFiles.length > 0) {
                 initPdfViewer();
                 loadAnnotations();
@@ -66,6 +61,7 @@ function($, Ajax, Notification, Str, Templates) {
                 userid: state.userid,
             }
         }])[0].then(function(response) {
+            // eslint-disable-next-line promise/always-return
             if (response.success) {
                 state.pdfFiles = response.files;
                 state.totalPages = response.pagecount;
@@ -80,13 +76,15 @@ function($, Ajax, Notification, Str, Templates) {
 
     const initPdfViewer = function() {
         const container = document.getElementById('aipdf-container');
-        if (!container) return;
+        if (!container) {
+ return;
+}
 
         if (typeof pdfjsLib === 'undefined') {
             const script = document.createElement('script');
             script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
             script.onload = function() {
-                pdfjsLib.GlobalWorkerOptions.workerSrc = 
+                pdfjsLib.GlobalWorkerOptions.workerSrc =
                     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
                 loadFirstPdf();
             };
@@ -97,29 +95,38 @@ function($, Ajax, Notification, Str, Templates) {
     };
 
     const loadFirstPdf = function() {
-        if (state.pdfFiles.length === 0) return;
+        if (state.pdfFiles.length === 0) {
+ return;
+}
 
         const firstPdf = state.pdfFiles[0];
+        // eslint-disable-next-line promise/always-return
         pdfjsLib.getDocument(firstPdf.url).promise.then(function(pdf) {
             state.pdfDoc = pdf;
             state.totalPages = pdf.numPages;
             renderPage(1);
             updatePageControls();
         }).catch(function(error) {
-            console.error('PDF load error:', error);
+            window.console.error('PDF load error:', error);
             showError('Failed to load PDF');
         });
     };
 
     const renderPage = function(pageNum) {
-        if (!state.pdfDoc) return;
+        if (!state.pdfDoc) {
+ return;
+}
 
+        // eslint-disable-next-line promise/catch-or-return
         state.pdfDoc.getPage(pageNum).then(function(page) {
             const canvas = document.getElementById('aipdf-canvas');
             const svgLayer = document.getElementById('aipdf-svg-layer');
-            if (!canvas || !svgLayer) return;
+            // eslint-disable-next-line promise/always-return
+            if (!canvas || !svgLayer) {
+ return;
+}
 
-            const viewport = page.getViewport({ scale: state.zoom * 1.5 });
+            const viewport = page.getViewport({scale: state.zoom * 1.5});
             canvas.width = viewport.width;
             canvas.height = viewport.height;
             svgLayer.setAttribute('width', viewport.width);
@@ -128,9 +135,11 @@ function($, Ajax, Notification, Str, Templates) {
             svgLayer.style.height = viewport.height + 'px';
 
             const context = canvas.getContext('2d');
+            // eslint-disable-next-line promise/catch-or-return, promise/no-nesting
             page.render({
                 canvasContext: context,
                 viewport: viewport
+            // eslint-disable-next-line promise/always-return
             }).promise.then(function() {
                 renderAnnotationsForPage(pageNum);
             });
@@ -142,7 +151,9 @@ function($, Ajax, Notification, Str, Templates) {
 
     const renderAnnotationsForPage = function(pageNum) {
         const svgLayer = document.getElementById('aipdf-svg-layer');
-        if (!svgLayer) return;
+        if (!svgLayer) {
+ return;
+}
 
         while (svgLayer.firstChild) {
             svgLayer.removeChild(svgLayer.firstChild);
@@ -192,7 +203,7 @@ function($, Ajax, Notification, Str, Templates) {
                 element.setAttribute('stroke-width', '2');
                 break;
 
-            case 'comment':
+            case 'comment': {
                 const group = document.createElementNS(svgNS, 'g');
                 const circle = document.createElementNS(svgNS, 'circle');
                 circle.setAttribute('cx', annotation.x);
@@ -217,6 +228,7 @@ function($, Ajax, Notification, Str, Templates) {
                 group.style.cursor = 'pointer';
                 element = group;
                 break;
+            }
 
             case 'freehand':
                 element = document.createElementNS(svgNS, 'path');
@@ -228,7 +240,7 @@ function($, Ajax, Notification, Str, Templates) {
                 element.setAttribute('stroke-linejoin', 'round');
                 break;
 
-            case 'textbox':
+            case 'textbox': {
                 const foreignObject = document.createElementNS(svgNS, 'foreignObject');
                 foreignObject.setAttribute('x', annotation.x);
                 foreignObject.setAttribute('y', annotation.y);
@@ -242,6 +254,7 @@ function($, Ajax, Notification, Str, Templates) {
                 foreignObject.appendChild(div);
                 element = foreignObject;
                 break;
+            }
         }
 
         if (element) {
@@ -253,7 +266,9 @@ function($, Ajax, Notification, Str, Templates) {
     };
 
     const loadAnnotations = function() {
-        if (!state.gradeid) return;
+        if (!state.gradeid) {
+ return;
+}
 
         Ajax.call([{
             methodname: 'assignfeedback_aipdf_get_annotations',
@@ -262,6 +277,7 @@ function($, Ajax, Notification, Str, Templates) {
                 assignmentid: state.assignmentid,
             }
         }])[0].then(function(response) {
+            // eslint-disable-next-line promise/always-return
             if (response.success && response.annotations) {
                 try {
                     state.annotations = JSON.parse(response.annotations);
@@ -272,12 +288,14 @@ function($, Ajax, Notification, Str, Templates) {
                 }
             }
         }).catch(function(error) {
-            console.error('Load annotations error:', error);
+            window.console.error('Load annotations error:', error);
         });
     };
 
     const saveAnnotations = function(showNotification) {
-        if (!state.gradeid || !state.isDirty) return Promise.resolve();
+        if (!state.gradeid || !state.isDirty) {
+ return Promise.resolve();
+}
 
         const annotationsJson = JSON.stringify(state.annotations);
 
@@ -291,6 +309,7 @@ function($, Ajax, Notification, Str, Templates) {
                 annotations: annotationsJson,
             }
         }])[0].then(function(response) {
+            // eslint-disable-next-line promise/always-return
             if (response.success) {
                 state.version = response.version;
                 state.isDirty = false;
@@ -300,7 +319,7 @@ function($, Ajax, Notification, Str, Templates) {
                 }
             }
         }).catch(function(error) {
-            console.error('Save error:', error);
+            window.console.error('Save error:', error);
         });
     };
 
@@ -312,7 +331,7 @@ function($, Ajax, Notification, Str, Templates) {
                 timestamp: Date.now(),
             }));
         } catch (e) {
-            console.warn('LocalStorage save failed:', e);
+            window.console.warn('LocalStorage save failed:', e);
         }
     };
 
@@ -323,7 +342,8 @@ function($, Ajax, Notification, Str, Templates) {
             if (saved) {
                 const data = JSON.parse(saved);
                 if (data.annotations && data.annotations.length > 0) {
-                    if (state.annotations.length === 0 || 
+                    if (state.annotations.length === 0 ||
+                        // eslint-disable-next-line no-alert
                         confirm('Recover unsaved annotations?')) {
                         state.annotations = data.annotations;
                         state.isDirty = true;
@@ -333,14 +353,16 @@ function($, Ajax, Notification, Str, Templates) {
                 }
             }
         } catch (e) {
-            console.warn('LocalStorage recovery failed:', e);
+            window.console.warn('LocalStorage recovery failed:', e);
         }
     };
 
     const clearLocalStorage = function() {
         try {
             localStorage.removeItem(LOCAL_STORAGE_KEY + state.gradeid);
-        } catch (e) {}
+        } catch (e) {
+            // Local storage is not available; nothing to clear.
+        }
     };
 
     const startAutosave = function() {
@@ -424,6 +446,7 @@ function($, Ajax, Notification, Str, Templates) {
 
         svgLayer.addEventListener('mousedown', function(e) {
             if (state.selectedTool === 'comment') {
+                // eslint-disable-next-line no-alert
                 const comment = prompt('Enter comment:');
                 if (comment) {
                     addAnnotation({
@@ -444,14 +467,18 @@ function($, Ajax, Notification, Str, Templates) {
         });
 
         svgLayer.addEventListener('mousemove', function(e) {
-            if (!isDrawing) return;
+            if (!isDrawing) {
+ return;
+}
             if (state.selectedTool === 'freehand') {
                 currentPath.push([e.offsetX, e.offsetY]);
             }
         });
 
         svgLayer.addEventListener('mouseup', function(e) {
-            if (!isDrawing) return;
+            if (!isDrawing) {
+ return;
+}
             isDrawing = false;
 
             const endX = e.offsetX;
@@ -474,6 +501,7 @@ function($, Ajax, Notification, Str, Templates) {
                     color: state.selectedColor,
                 });
             } else if (state.selectedTool === 'textbox') {
+                // eslint-disable-next-line no-alert
                 const text = prompt('Enter text:');
                 if (text) {
                     addAnnotation({
@@ -507,7 +535,9 @@ function($, Ajax, Notification, Str, Templates) {
     };
 
     const undo = function() {
-        if (state.undoStack.length === 0) return;
+        if (state.undoStack.length === 0) {
+ return;
+}
         state.redoStack.push(JSON.stringify(state.annotations));
         state.annotations = JSON.parse(state.undoStack.pop());
         state.isDirty = true;
@@ -515,7 +545,9 @@ function($, Ajax, Notification, Str, Templates) {
     };
 
     const redo = function() {
-        if (state.redoStack.length === 0) return;
+        if (state.redoStack.length === 0) {
+ return;
+}
         state.undoStack.push(JSON.stringify(state.annotations));
         state.annotations = JSON.parse(state.redoStack.pop());
         state.isDirty = true;
@@ -525,6 +557,7 @@ function($, Ajax, Notification, Str, Templates) {
     const generateAiFeedback = function(action) {
         const selectedText = window.getSelection().toString();
         if (!selectedText) {
+            // eslint-disable-next-line no-alert
             alert('Please select some text first.');
             return;
         }
@@ -541,6 +574,7 @@ function($, Ajax, Notification, Str, Templates) {
             }
         }])[0].then(function(response) {
             hideLoading();
+            // eslint-disable-next-line promise/always-return
             if (response.success) {
                 showAiSuggestion(response.feedback, selectedText);
             } else {
@@ -552,7 +586,7 @@ function($, Ajax, Notification, Str, Templates) {
         });
     };
 
-    const showAiSuggestion = function(feedback, originalText) {
+    const showAiSuggestion = function(feedback) {
         const modal = $('<div class="aipdf-ai-modal">' +
             '<div class="aipdf-ai-modal-content">' +
             '<h4>AI Suggestion</h4>' +
@@ -593,6 +627,7 @@ function($, Ajax, Notification, Str, Templates) {
     };
 
     const showSuccess = function(key) {
+        // eslint-disable-next-line promise/always-return, promise/catch-or-return
         Str.get_string(key, 'assignfeedback_aipdf').then(function(str) {
             Notification.addNotification({
                 message: str,
@@ -608,7 +643,7 @@ function($, Ajax, Notification, Str, Templates) {
         });
     };
 
-    const showLoading = function(key) {
+    const showLoading = function() {
         $('#aipdf-loading').show();
     };
 
