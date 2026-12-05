@@ -22,6 +22,11 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
+// The assignment module loads plugin classes from locallib.php; the class lives in lib.php.
+require_once(__DIR__ . '/lib.php');
+
 /**
  * Get AI configuration (Site ID and API Key).
  *
