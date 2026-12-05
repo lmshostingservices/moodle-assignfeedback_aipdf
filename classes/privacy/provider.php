@@ -79,6 +79,13 @@ class provider implements
             'timecreated' => 'privacy:metadata:assignfeedback_aipdf_usage:timecreated',
         ], 'privacy:metadata:assignfeedback_aipdf_usage');
 
+        $collection->add_external_location_link('lmslabs', [
+            'userid' => 'privacy:metadata:lmslabs:userid',
+            'username' => 'privacy:metadata:lmslabs:username',
+            'pages' => 'privacy:metadata:lmslabs:pages',
+            'prompt' => 'privacy:metadata:lmslabs:prompt',
+        ], 'privacy:metadata:lmslabs');
+
         return $collection;
     }
 
