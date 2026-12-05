@@ -4,6 +4,7 @@
 
 - Privacy: the plugin now declares in Moodle's privacy registry that it sends the grading teacher's user ID and username, page counts and the feedback text used for AI requests to the LMS Labs service (lms-labs.com).
 - Privacy: added the missing descriptions for every stored field, so Site administration > Users > Privacy and policies > Plugin privacy registry no longer shows missing-string errors for this plugin.
+- Fixed: the privacy provider was missing two methods Moodle requires, so any data request or deletion that reached this plugin stopped with a fatal error.
 - Added a PHPUnit test for the privacy metadata. Nothing to do after upgrading.
 
 ## 1.1.13 - 2026-12-05

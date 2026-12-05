@@ -39,6 +39,7 @@ use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use mod_assign\privacy\assign_plugin_request_data;
+use mod_assign\privacy\useridlist;
 
 /**
  * Provider.
@@ -423,5 +424,32 @@ class provider implements
                  WHERE cm.id = :cmid";
 
         $userlist->add_from_sql('userid', $sql, ['cmid' => $context->instanceid]);
+    }
+
+    /**
+     * Add the assignment contexts where this user used AI PDF Grader as a grader.
+     *
+     * Students' feedback is found by mod_assign through assign_grades, so only graders are added here.
+     *
+     * @param int $userid The user ID.
+     * @param contextlist $contextlist The context list to add to.
+     */
+    public static function get_context_for_userid_within_feedback(int $userid, contextlist $contextlist) {
+        $sql = "SELECT DISTINCT ctx.id
+                  FROM {context} ctx
+                  JOIN {course_modules} cm ON cm.id = ctx.instanceid AND ctx.contextlevel = :contextlevel
+                  JOIN {modules} m ON m.id = cm.module AND m.name = 'assign'
+                  JOIN {assignfeedback_aipdf_usage} u ON u.assignment = cm.instance
+                 WHERE u.userid = :userid";
+        $contextlist->add_from_sql($sql, ['contextlevel' => CONTEXT_MODULE, 'userid' => $userid]);
+    }
+
+    /**
+     * Students are linked to feedback through assign_grades, which mod_assign already handles.
+     *
+     * @param useridlist $useridlist The user ID list.
+     */
+    public static function get_student_user_ids(useridlist $useridlist) {
+        // Nothing to add: annotations are keyed by grade, not by student.
     }
 }
