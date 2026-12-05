@@ -16,7 +16,7 @@
 
 /**
  * External function to get PDF file URLs.
- * 
+ *
  * v1.1.0 - SECURITY HARDENING
  * - Added IDOR prevention with ownership chain validation
  * - Validates assignment belongs to course
@@ -42,6 +42,13 @@ use external_value;
 use external_single_structure;
 use external_multiple_structure;
 
+/**
+ * Get pdf.
+ *
+ * @package    assignfeedback_aipdf
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class get_pdf extends external_api {
     /** @var int Maximum file size in bytes (50MB) */
     const MAX_FILE_SIZE = 52428800;
@@ -49,6 +56,11 @@ class get_pdf extends external_api {
     /** @var int Maximum pages to process */
     const MAX_PAGES = 500;
 
+    /**
+     * Execute parameters.
+     *
+     * @return external_function_parameters
+     */
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'assignmentid' => new external_value(PARAM_INT, 'Assignment ID'),
@@ -56,6 +68,13 @@ class get_pdf extends external_api {
         ]);
     }
 
+    /**
+     * Execute.
+     *
+     * @param int $assignmentid
+     * @param int $userid
+     * @return array
+     */
     public static function execute(int $assignmentid, int $userid): array {
         global $DB, $CFG, $USER;
 
@@ -64,16 +83,15 @@ class get_pdf extends external_api {
             'userid' => $userid,
         ]);
 
-        // ============================================================
         // SECURITY: Full ownership chain validation (IDOR prevention)
-        // ============================================================
+        // ============================================================.
 
         // 1. Get assignment and verify it exists
         $assignment = $DB->get_record('assign', ['id' => $params['assignmentid']], '*', MUST_EXIST);
 
         // 2. Get course module for this assignment
         $cm = get_coursemodule_from_instance('assign', $assignment->id, $assignment->course, false, MUST_EXIST);
-        
+
         // 3. Get and validate context
         $context = \context_module::instance($cm->id);
         self::validate_context($context);
@@ -90,7 +108,7 @@ class get_pdf extends external_api {
         // 6. Verify the target student is enrolled in this course
         $coursecontext = \context_course::instance($assignment->course);
         if (!is_enrolled($coursecontext, $params['userid'])) {
-            // Log suspicious access attempt
+            // Log suspicious access attempt.
             $event = \core\event\webservice_function_called::create([
                 'context' => $context,
                 'other' => [
@@ -99,7 +117,7 @@ class get_pdf extends external_api {
                     'targetuser' => $params['userid'],
                 ],
             ]);
-            
+
             return [
                 'success' => false,
                 'files' => [],
@@ -124,9 +142,8 @@ class get_pdf extends external_api {
             ];
         }
 
-        // ============================================================
         // Get PDF files with size validation
-        // ============================================================
+        // ============================================================.
 
         $fs = get_file_storage();
         $files = $fs->get_area_files(
@@ -138,17 +155,17 @@ class get_pdf extends external_api {
             false
         );
 
-        $pdfFiles = [];
-        $totalPages = 0;
-        $skippedFiles = [];
+        $pdffiles = [];
+        $totalpages = 0;
+        $skippedfiles = [];
 
         foreach ($files as $file) {
             if (strtolower($file->get_mimetype()) === 'application/pdf') {
                 $filesize = $file->get_filesize();
 
-                // File size check
+                // File size check.
                 if ($filesize > self::MAX_FILE_SIZE) {
-                    $skippedFiles[] = $file->get_filename() . ' (exceeds 50MB limit)';
+                    $skippedfiles[] = $file->get_filename() . ' (exceeds 50MB limit)';
                     continue;
                 }
 
@@ -162,50 +179,55 @@ class get_pdf extends external_api {
                     false
                 );
 
-                // Page count estimation (safer method)
-                $pageCount = 1;
+                // Page count estimation (safer method).
+                $pagecount = 1;
                 try {
                     $content = $file->get_content();
                     $matches = [];
                     preg_match_all("/\/Page\W/", $content, $matches);
-                    $pageCount = max(1, count($matches[0]));
-                    
-                    // Sanity check on page count
-                    if ($pageCount > self::MAX_PAGES) {
-                        $skippedFiles[] = $file->get_filename() . ' (exceeds ' . self::MAX_PAGES . ' page limit)';
+                    $pagecount = max(1, count($matches[0]));
+
+                    // Sanity check on page count.
+                    if ($pagecount > self::MAX_PAGES) {
+                        $skippedfiles[] = $file->get_filename() . ' (exceeds ' . self::MAX_PAGES . ' page limit)';
                         continue;
                     }
                 } catch (\Exception $e) {
-                    // Default to 1 page if we can't count
-                    $pageCount = 1;
+                    // Default to 1 page if we can't count.
+                    $pagecount = 1;
                 }
 
-                $totalPages += $pageCount;
+                $totalpages += $pagecount;
 
-                $pdfFiles[] = [
+                $pdffiles[] = [
                     'filename' => $file->get_filename(),
                     'url' => $url->out(false),
-                    'pages' => $pageCount,
+                    'pages' => $pagecount,
                     'size' => $filesize,
                 ];
             }
         }
 
-        $errorMsg = '';
-        if (count($pdfFiles) === 0) {
-            $errorMsg = 'No PDF files found';
-        } elseif (!empty($skippedFiles)) {
-            $errorMsg = 'Some files skipped: ' . implode(', ', $skippedFiles);
+        $errormsg = '';
+        if (count($pdffiles) === 0) {
+            $errormsg = 'No PDF files found';
+        } else if (!empty($skippedfiles)) {
+            $errormsg = 'Some files skipped: ' . implode(', ', $skippedfiles);
         }
 
         return [
-            'success' => count($pdfFiles) > 0,
-            'files' => $pdfFiles,
-            'pagecount' => $totalPages,
-            'error' => $errorMsg,
+            'success' => count($pdffiles) > 0,
+            'files' => $pdffiles,
+            'pagecount' => $totalpages,
+            'error' => $errormsg,
         ];
     }
 
+    /**
+     * Execute returns.
+     *
+     * @return external_single_structure
+     */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'success' => new external_value(PARAM_BOOL, 'Whether PDFs were found'),

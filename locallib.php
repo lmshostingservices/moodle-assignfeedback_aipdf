@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Get AI configuration (Site ID and API Key).
  *
@@ -31,14 +29,14 @@ defined('MOODLE_INTERNAL') || die();
  */
 function assignfeedback_aipdf_get_config() {
     global $CFG;
-    
-    // Explicitly include aiconfig lib.php if available
+
+    // Explicitly include aiconfig lib.php if available.
     $aiconfiglib = $CFG->dirroot . '/local/aiconfig/lib.php';
     if (file_exists($aiconfiglib)) {
         require_once($aiconfiglib);
     }
-    
-    // Priority 1: Central Config (recommended for multi-plugin setups)
+
+    // Priority 1: Central Config (recommended for multi-plugin setups).
     $siteid = '';
     $apikey = '';
     if (function_exists('local_aiconfig_get_siteid')) {
@@ -47,15 +45,15 @@ function assignfeedback_aipdf_get_config() {
     if (function_exists('local_aiconfig_get_apikey')) {
         $apikey = trim(local_aiconfig_get_apikey() ?? '');
     }
-    
-    // Priority 2: Plugin settings as fallback
+
+    // Priority 2: Plugin settings as fallback.
     if (empty($siteid)) {
         $siteid = trim(get_config('assignfeedback_aipdf', 'siteid') ?? '');
     }
     if (empty($apikey)) {
         $apikey = trim(get_config('assignfeedback_aipdf', 'apikey') ?? '');
     }
-    
+
     return [
         'siteid' => $siteid,
         'apikey' => $apikey,
@@ -71,9 +69,9 @@ function assignfeedback_aipdf_get_config() {
  */
 function assignfeedback_aipdf_consume_credits($pages, $metadata = []) {
     global $USER;
-    
+
     $config = assignfeedback_aipdf_get_config();
-    
+
     if (empty($config['siteid']) || empty($config['apikey'])) {
         return (object)[
             'ok' => false,
@@ -81,9 +79,9 @@ function assignfeedback_aipdf_consume_credits($pages, $metadata = []) {
             'credits' => 0,
         ];
     }
-    
+
     $apiurl = 'https://lms-labs.com/api/consume-credit';
-    
+
     $postdata = json_encode([
         'siteId' => $config['siteid'],
         'apiKey' => $config['apikey'],
@@ -96,14 +94,14 @@ function assignfeedback_aipdf_consume_credits($pages, $metadata = []) {
             'username' => $USER->username,
         ], $metadata),
     ]);
-    
+
     \core\session\manager::write_close();
     $curl = new \curl();
     $curl->setopt(['CURLOPT_TIMEOUT' => 15]);
     $curl->setHeader(['Content-Type: application/json']);
     $response = $curl->post($apiurl, $postdata);
     $httpcode = $curl->info['http_code'];
-    
+
     if ($httpcode === 200) {
         $data = json_decode($response);
         if (!empty($data->ok)) {
@@ -120,7 +118,7 @@ function assignfeedback_aipdf_consume_credits($pages, $metadata = []) {
             ];
         }
     }
-    
+
     return (object)[
         'ok' => false,
         'credits' => 0,
@@ -135,7 +133,7 @@ function assignfeedback_aipdf_consume_credits($pages, $metadata = []) {
  */
 function assignfeedback_aipdf_fetch_credits() {
     $config = assignfeedback_aipdf_get_config();
-    
+
     if (empty($config['siteid']) || empty($config['apikey'])) {
         return (object)[
             'ok' => false,
@@ -143,25 +141,25 @@ function assignfeedback_aipdf_fetch_credits() {
             'credits' => 0,
         ];
     }
-    
+
     $curl = new curl();
     $resp = $curl->get('https://lms-labs.com/api/credits', [
         'siteId' => $config['siteid'],
         'apiKey' => $config['apikey'],
     ]);
-    
+
     if ($resp === false) {
         return (object)['ok' => false, 'error' => 'Connection failed', 'credits' => 0];
     }
-    
+
     $json = json_decode($resp);
-    
+
     if ($json === null) {
         return (object)['ok' => false, 'error' => 'Invalid response', 'credits' => 0];
     }
-    
+
     $credits = $json->credits ?? $json->balance ?? $json->creditsRemaining ?? 0;
-    
+
     return (object)[
         'ok' => true,
         'credits' => $credits,
@@ -179,7 +177,7 @@ function assignfeedback_aipdf_fetch_credits() {
  */
 function assignfeedback_aipdf_ai_feedback($text, $context = '', $action = 'improve') {
     $config = assignfeedback_aipdf_get_config();
-    
+
     if (empty($config['siteid']) || empty($config['apikey'])) {
         return (object)[
             'ok' => false,
@@ -187,19 +185,19 @@ function assignfeedback_aipdf_ai_feedback($text, $context = '', $action = 'impro
             'feedback' => '',
         ];
     }
-    
+
     $prompts = [
         'improve' => 'Improve this feedback comment to be clearer and more actionable for the student: ',
         'align' => 'Align this feedback to the assessment criteria and provide specific improvement suggestions: ',
         'summarize' => 'Summarize the key feedback points and suggest next learning steps: ',
         'student' => 'Rewrite this feedback in student-friendly, encouraging language: ',
     ];
-    
+
     $prompt = ($prompts[$action] ?? $prompts['improve']) . $text;
     if (!empty($context)) {
         $prompt .= "\n\nContext/Criteria: " . $context;
     }
-    
+
     $postdata = json_encode([
         'siteId' => $config['siteid'],
         'apiKey' => $config['apikey'],
@@ -207,14 +205,14 @@ function assignfeedback_aipdf_ai_feedback($text, $context = '', $action = 'impro
         'feature' => 'aipdf_feedback',
         'maxTokens' => 500,
     ]);
-    
+
     \core\session\manager::write_close();
     $curl = new \curl();
     $curl->setopt(['CURLOPT_TIMEOUT' => 30]);
     $curl->setHeader(['Content-Type: application/json']);
     $response = $curl->post('https://lms-labs.com/api/ai/complete', $postdata);
     $httpcode = $curl->info['http_code'];
-    
+
     if ($httpcode === 200) {
         $data = json_decode($response);
         if (!empty($data->ok) && !empty($data->text)) {
@@ -225,7 +223,7 @@ function assignfeedback_aipdf_ai_feedback($text, $context = '', $action = 'impro
             ];
         }
     }
-    
+
     return (object)[
         'ok' => false,
         'feedback' => '',

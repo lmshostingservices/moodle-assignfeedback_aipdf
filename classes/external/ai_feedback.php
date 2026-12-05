@@ -16,7 +16,7 @@
 
 /**
  * External function to generate AI feedback.
- * 
+ *
  * v1.1.0 - SECURITY HARDENING
  * - Added input size limits
  * - Added timeout handling
@@ -40,6 +40,13 @@ use external_function_parameters;
 use external_value;
 use external_single_structure;
 
+/**
+ * Ai feedback.
+ *
+ * @package    assignfeedback_aipdf
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class ai_feedback extends external_api {
     /** @var int Maximum text length for AI processing */
     const MAX_TEXT_LENGTH = 50000;
@@ -50,6 +57,11 @@ class ai_feedback extends external_api {
     /** @var int Rate limit: max AI requests per minute per user */
     const RATE_LIMIT_PER_MINUTE = 20;
 
+    /**
+     * Execute parameters.
+     *
+     * @return external_function_parameters
+     */
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'assignmentid' => new external_value(PARAM_INT, 'Assignment ID'),
@@ -59,6 +71,15 @@ class ai_feedback extends external_api {
         ]);
     }
 
+    /**
+     * Execute.
+     *
+     * @param int $assignmentid
+     * @param string $text
+     * @param string $context
+     * @param string $action
+     * @return array
+     */
     public static function execute(int $assignmentid, string $text, string $context = '', string $action = 'improve'): array {
         global $DB, $USER;
 
@@ -69,16 +90,15 @@ class ai_feedback extends external_api {
             'action' => $action,
         ]);
 
-        // ============================================================
         // SECURITY: Context validation
-        // ============================================================
+        // ============================================================.
 
         // 1. Get assignment and verify it exists
         $assignment = $DB->get_record('assign', ['id' => $params['assignmentid']], '*', MUST_EXIST);
 
         // 2. Get course module for this assignment
         $cm = get_coursemodule_from_instance('assign', $assignment->id, $assignment->course, false, MUST_EXIST);
-        
+
         // 3. Get and validate context
         $modulecontext = \context_module::instance($cm->id);
         self::validate_context($modulecontext);
@@ -86,11 +106,10 @@ class ai_feedback extends external_api {
         // 4. Check AI capability
         require_capability('assignfeedback/aipdf:useai', $modulecontext);
 
-        // ============================================================
         // Input validation
-        // ============================================================
+        // ============================================================.
 
-        // Text length validation
+        // Text length validation.
         if (strlen($params['text']) > self::MAX_TEXT_LENGTH) {
             return [
                 'success' => false,
@@ -107,7 +126,7 @@ class ai_feedback extends external_api {
             ];
         }
 
-        // Empty text check
+        // Empty text check.
         if (empty(trim($params['text']))) {
             return [
                 'success' => false,
@@ -116,29 +135,28 @@ class ai_feedback extends external_api {
             ];
         }
 
-        // Action validation
-        $validActions = ['improve', 'align', 'summarize', 'student'];
-        $action = in_array($params['action'], $validActions) ? $params['action'] : 'improve';
+        // Action validation.
+        $validactions = ['improve', 'align', 'summarize', 'student'];
+        $action = in_array($params['action'], $validactions) ? $params['action'] : 'improve';
 
-        // ============================================================
         // Rate limiting (simple in-memory tracking)
-        // ============================================================
+        // ============================================================.
 
-        // Use cache for rate limiting if available
+        // Use cache for rate limiting if available.
         $cache = \cache::make('assignfeedback_aipdf', 'ratelimit');
         if ($cache) {
-            $cacheKey = 'ai_requests_' . $USER->id;
-            $requests = $cache->get($cacheKey);
-            
+            $cachekey = 'ai_requests_' . $USER->id;
+            $requests = $cache->get($cachekey);
+
             if ($requests === false) {
                 $requests = ['count' => 0, 'reset' => time() + 60];
             }
-            
-            // Reset if minute has passed
+
+            // Reset if minute has passed.
             if (time() > $requests['reset']) {
                 $requests = ['count' => 0, 'reset' => time() + 60];
             }
-            
+
             if ($requests['count'] >= self::RATE_LIMIT_PER_MINUTE) {
                 return [
                     'success' => false,
@@ -146,17 +164,16 @@ class ai_feedback extends external_api {
                     'error' => 'Rate limit exceeded. Please wait before trying again.',
                 ];
             }
-            
+
             $requests['count']++;
-            $cache->set($cacheKey, $requests);
+            $cache->set($cachekey, $requests);
         }
 
         // SESSION LOCK: Release before the OpenAI API call (can take several seconds).
         \core\session\manager::write_close();
 
-        // ============================================================
         // Call AI service
-        // ============================================================
+        // ============================================================.
 
         try {
             $result = assignfeedback_aipdf_ai_feedback($params['text'], $params['context'], $action);
@@ -167,9 +184,9 @@ class ai_feedback extends external_api {
                 'error' => $result->error ?? '',
             ];
         } catch (\Exception $e) {
-            // Log the error for debugging
+            // Log the error for debugging.
             debugging('AI Feedback error: ' . $e->getMessage(), DEBUG_DEVELOPER);
-            
+
             return [
                 'success' => false,
                 'feedback' => '',
@@ -178,6 +195,11 @@ class ai_feedback extends external_api {
         }
     }
 
+    /**
+     * Execute returns.
+     *
+     * @return external_single_structure
+     */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'success' => new external_value(PARAM_BOOL, 'Whether AI generation succeeded'),

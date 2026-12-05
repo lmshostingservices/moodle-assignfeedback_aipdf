@@ -16,7 +16,7 @@
 
 /**
  * External function to get PDF annotations.
- * 
+ *
  * v1.1.0 - SECURITY HARDENING
  * - Added IDOR prevention with full ownership chain validation
  * - Validates grade belongs to assignment
@@ -38,7 +38,19 @@ use external_function_parameters;
 use external_value;
 use external_single_structure;
 
+/**
+ * Get annotations.
+ *
+ * @package    assignfeedback_aipdf
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class get_annotations extends external_api {
+    /**
+     * Execute parameters.
+     *
+     * @return external_function_parameters
+     */
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'gradeid' => new external_value(PARAM_INT, 'Grade ID'),
@@ -46,6 +58,13 @@ class get_annotations extends external_api {
         ]);
     }
 
+    /**
+     * Execute.
+     *
+     * @param int $gradeid
+     * @param int $assignmentid
+     * @return array
+     */
     public static function execute(int $gradeid, int $assignmentid): array {
         global $DB, $USER;
 
@@ -54,16 +73,15 @@ class get_annotations extends external_api {
             'assignmentid' => $assignmentid,
         ]);
 
-        // ============================================================
         // SECURITY: Full ownership chain validation (IDOR prevention)
-        // ============================================================
+        // ============================================================.
 
         // 1. Get assignment and verify it exists
         $assignment = $DB->get_record('assign', ['id' => $params['assignmentid']], '*', MUST_EXIST);
 
         // 2. Get course module for this assignment
         $cm = get_coursemodule_from_instance('assign', $assignment->id, $assignment->course, false, MUST_EXIST);
-        
+
         // 3. Get and validate context
         $context = \context_module::instance($cm->id);
         self::validate_context($context);
@@ -86,7 +104,7 @@ class get_annotations extends external_api {
             debugging('SECURITY: Grade/Assignment mismatch in get_annotations. ' .
                 'Grade assignment: ' . $grade->assignment . ', Provided: ' . $params['assignmentid'] .
                 ', User: ' . $USER->id, DEBUG_DEVELOPER);
-            
+
             return [
                 'success' => false,
                 'annotations' => '[]',
@@ -95,14 +113,14 @@ class get_annotations extends external_api {
         }
 
         // 7. Access control: Teachers can view any, students can only view their own
-        $canGrade = has_capability('mod/assign:grade', $context);
-        $isOwnGrade = ((int)$grade->userid === (int)$USER->id);
+        $cangrade = has_capability('mod/assign:grade', $context);
+        $isowngrade = ((int)$grade->userid === (int)$USER->id);
 
-        if (!$canGrade && !$isOwnGrade) {
-            // Student trying to view another student's annotations
+        if (!$cangrade && !$isowngrade) {
+            // Student trying to view another student's annotations.
             debugging('SECURITY: User ' . $USER->id . ' attempted to view annotations for user ' .
                 $grade->userid . ' in assignment ' . $params['assignmentid'], DEBUG_DEVELOPER);
-            
+
             return [
                 'success' => false,
                 'annotations' => '[]',
@@ -110,9 +128,8 @@ class get_annotations extends external_api {
             ];
         }
 
-        // ============================================================
         // Fetch annotations
-        // ============================================================
+        // ============================================================.
 
         $record = $DB->get_record('assignfeedback_aipdf', ['grade' => $params['gradeid']]);
 
@@ -131,6 +148,11 @@ class get_annotations extends external_api {
         ];
     }
 
+    /**
+     * Execute returns.
+     *
+     * @return external_single_structure
+     */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'success' => new external_value(PARAM_BOOL, 'Whether fetch succeeded'),

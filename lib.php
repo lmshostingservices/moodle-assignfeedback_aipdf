@@ -26,11 +26,18 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/mod/assign/feedbackplugin.php');
 
-// Define constant if not already defined (file submission plugin may not be loaded yet)
+// Define constant if not already defined (file submission plugin may not be loaded yet).
 if (!defined('ASSIGNSUBMISSION_FILE_FILEAREA')) {
     define('ASSIGNSUBMISSION_FILE_FILEAREA', 'submission_files');
 }
 
+/**
+ * Assign feedback aipdf.
+ *
+ * @package    assignfeedback_aipdf
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class assign_feedback_aipdf extends assign_feedback_plugin {
     /**
      * Get the name of this plugin.
@@ -52,37 +59,41 @@ class assign_feedback_aipdf extends assign_feedback_plugin {
      */
     public function get_form_elements_for_user($grade, MoodleQuickForm $mform, stdClass $data, $userid) {
         global $CFG, $PAGE, $OUTPUT;
-        
+
         $submission = $this->assignment->get_user_submission($userid, false);
         if (!$submission) {
             return false;
         }
-        
+
         $pdffiles = $this->get_pdf_files($submission);
         if (empty($pdffiles)) {
-            $mform->addElement('static', 'aipdf_nopdf', '', 
-                get_string('nopdfsubmission', 'assignfeedback_aipdf'));
+            $mform->addElement(
+                'static',
+                'aipdf_nopdf',
+                '',
+                get_string('nopdfsubmission', 'assignfeedback_aipdf')
+            );
             return true;
         }
-        
+
         $PAGE->requires->js_call_amd('assignfeedback_aipdf/annotator', 'init', [
             'gradeid' => $grade ? $grade->id : 0,
             'userid' => $userid,
             'assignmentid' => $this->assignment->get_instance()->id,
             'cmid' => $this->assignment->get_course_module()->id,
         ]);
-        
+
         $html = $OUTPUT->render_from_template('assignfeedback_aipdf/annotator', [
             'gradeid' => $grade ? $grade->id : 0,
             'userid' => $userid,
             'pdfcount' => count($pdffiles),
         ]);
-        
+
         $mform->addElement('html', $html);
-        
+
         $mform->addElement('hidden', 'aipdf_annotations', '');
         $mform->setType('aipdf_annotations', PARAM_RAW);
-        
+
         return true;
     }
 
@@ -102,14 +113,14 @@ class assign_feedback_aipdf extends assign_feedback_plugin {
             'sortorder, id',
             false
         );
-        
+
         $pdffiles = [];
         foreach ($files as $file) {
             if (strtolower($file->get_mimetype()) === 'application/pdf') {
                 $pdffiles[] = $file;
             }
         }
-        
+
         return $pdffiles;
     }
 
@@ -121,15 +132,15 @@ class assign_feedback_aipdf extends assign_feedback_plugin {
      */
     public function count_pdf_pages($submission) {
         $pdffiles = $this->get_pdf_files($submission);
-        $totalPages = 0;
-        
+        $totalpages = 0;
+
         foreach ($pdffiles as $file) {
             $content = $file->get_content();
             $count = preg_match_all("/\/Page\W/", $content, $matches);
-            $totalPages += $count > 0 ? $count : 1;
+            $totalpages += $count > 0 ? $count : 1;
         }
-        
-        return $totalPages;
+
+        return $totalpages;
     }
 
     /**
@@ -141,19 +152,19 @@ class assign_feedback_aipdf extends assign_feedback_plugin {
      */
     public function save(stdClass $grade, stdClass $data) {
         global $DB, $USER;
-        
+
         $annotations = isset($data->aipdf_annotations) ? $data->aipdf_annotations : '';
-        
+
         if (empty($annotations)) {
             return true;
         }
-        
+
         $existing = $DB->get_record('assignfeedback_aipdf', ['grade' => $grade->id]);
-        
+
         $record = new stdClass();
         $record->annotations = $annotations;
         $record->timemodified = time();
-        
+
         if ($existing) {
             $record->id = $existing->id;
             $record->version = $existing->version + 1;
@@ -175,17 +186,17 @@ class assign_feedback_aipdf extends assign_feedback_plugin {
      */
     public function view(stdClass $grade) {
         global $DB, $OUTPUT, $PAGE;
-        
+
         $record = $DB->get_record('assignfeedback_aipdf', ['grade' => $grade->id]);
-        
+
         if (!$record || empty($record->annotations)) {
             return '';
         }
-        
+
         $PAGE->requires->js_call_amd('assignfeedback_aipdf/viewer', 'init', [
             'gradeid' => $grade->id,
         ]);
-        
+
         return $OUTPUT->render_from_template('assignfeedback_aipdf/viewer', [
             'gradeid' => $grade->id,
             'hasannotations' => true,
@@ -204,9 +215,8 @@ class assign_feedback_aipdf extends assign_feedback_plugin {
     }
 
     /**
-     * Delete any files associated with this feedback.
+     * Delete all AI PDF feedback for this assignment.
      *
-     * @param stdClass $grade
      * @return bool
      */
     public function delete_instance() {

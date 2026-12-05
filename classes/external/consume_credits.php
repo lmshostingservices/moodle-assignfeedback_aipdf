@@ -16,7 +16,7 @@
 
 /**
  * External function to consume credits for PDF grading.
- * 
+ *
  * v1.1.0 - SECURITY HARDENING
  * - Added IDOR prevention with full ownership chain validation
  * - Added idempotency check to prevent double-charging
@@ -40,6 +40,13 @@ use external_function_parameters;
 use external_value;
 use external_single_structure;
 
+/**
+ * Consume credits.
+ *
+ * @package    assignfeedback_aipdf
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class consume_credits extends external_api {
     /** @var int Maximum pages per request */
     const MAX_PAGES = 500;
@@ -47,6 +54,11 @@ class consume_credits extends external_api {
     /** @var int Rate limit: max requests per minute per user */
     const RATE_LIMIT_PER_MINUTE = 10;
 
+    /**
+     * Execute parameters.
+     *
+     * @return external_function_parameters
+     */
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'assignmentid' => new external_value(PARAM_INT, 'Assignment ID'),
@@ -55,6 +67,14 @@ class consume_credits extends external_api {
         ]);
     }
 
+    /**
+     * Execute.
+     *
+     * @param int $assignmentid
+     * @param int $gradeid
+     * @param int $pages
+     * @return array
+     */
     public static function execute(int $assignmentid, int $gradeid, int $pages): array {
         global $DB, $USER;
 
@@ -64,16 +84,15 @@ class consume_credits extends external_api {
             'pages' => $pages,
         ]);
 
-        // ============================================================
         // SECURITY: Full ownership chain validation (IDOR prevention)
-        // ============================================================
+        // ============================================================.
 
         // 1. Get assignment and verify it exists
         $assignment = $DB->get_record('assign', ['id' => $params['assignmentid']], '*', MUST_EXIST);
 
         // 2. Get course module for this assignment
         $cm = get_coursemodule_from_instance('assign', $assignment->id, $assignment->course, false, MUST_EXIST);
-        
+
         // 3. Get and validate context
         $context = \context_module::instance($cm->id);
         self::validate_context($context);
@@ -97,11 +116,10 @@ class consume_credits extends external_api {
             ];
         }
 
-        // ============================================================
         // Input validation
-        // ============================================================
+        // ============================================================.
 
-        // Page count validation
+        // Page count validation.
         if ($params['pages'] < 1) {
             return [
                 'success' => false,
@@ -120,18 +138,17 @@ class consume_credits extends external_api {
             ];
         }
 
-        // ============================================================
         // Rate limiting
-        // ============================================================
+        // ============================================================.
 
-        $oneMinuteAgo = time() - 60;
-        $recentRequests = $DB->count_records_select(
+        $oneminuteago = time() - 60;
+        $recentrequests = $DB->count_records_select(
             'assignfeedback_aipdf_usage',
             'userid = :userid AND timecreated > :since',
-            ['userid' => $USER->id, 'since' => $oneMinuteAgo]
+            ['userid' => $USER->id, 'since' => $oneminuteago]
         );
 
-        if ($recentRequests >= self::RATE_LIMIT_PER_MINUTE) {
+        if ($recentrequests >= self::RATE_LIMIT_PER_MINUTE) {
             return [
                 'success' => false,
                 'message' => 'Rate limit exceeded. Please wait before trying again.',
@@ -140,31 +157,29 @@ class consume_credits extends external_api {
             ];
         }
 
-        // ============================================================
         // Idempotency check - prevent double charging
-        // ============================================================
+        // ============================================================.
 
-        $existingUsage = $DB->get_record('assignfeedback_aipdf_usage', [
+        $existingusage = $DB->get_record('assignfeedback_aipdf_usage', [
             'grade' => $params['gradeid'],
             'userid' => $USER->id,
         ]);
 
-        if ($existingUsage) {
-            // Already charged for this grade - return success without re-charging
+        if ($existingusage) {
+            // Already charged for this grade - return success without re-charging.
             return [
                 'success' => true,
                 'message' => 'Already processed (idempotent)',
-                'credits_remaining' => 0,  // Would need to fetch from API
-                'credits_consumed' => $existingUsage->credits,
+                'credits_remaining' => 0, // Would need to fetch from API.
+                'credits_consumed' => $existingusage->credits,
             ];
         }
 
         // SESSION LOCK: Release before the external credit-consumption API call.
         \core\session\manager::write_close();
 
-        // ============================================================
         // Consume credits
-        // ============================================================
+        // ============================================================.
 
         $credits = max(1, $params['pages']);
 
@@ -175,7 +190,7 @@ class consume_credits extends external_api {
         ]);
 
         if ($result->ok) {
-            // Record usage
+            // Record usage.
             $usage = new \stdClass();
             $usage->assignment = $params['assignmentid'];
             $usage->grade = $params['gradeid'];
@@ -184,11 +199,11 @@ class consume_credits extends external_api {
             $usage->credits = $credits;
             $usage->aiactions = 0;
             $usage->timecreated = time();
-            
+
             try {
                 $DB->insert_record('assignfeedback_aipdf_usage', $usage);
             } catch (\dml_exception $e) {
-                // Log but don't fail - credits already consumed
+                // Log but don't fail - credits already consumed.
                 debugging('Failed to record usage: ' . $e->getMessage(), DEBUG_DEVELOPER);
             }
         }
@@ -201,6 +216,11 @@ class consume_credits extends external_api {
         ];
     }
 
+    /**
+     * Execute returns.
+     *
+     * @return external_single_structure
+     */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'success' => new external_value(PARAM_BOOL, 'Whether consumption succeeded'),

@@ -31,15 +31,15 @@ $settings->add(new admin_setting_configcheckbox(
     0
 ));
 
-$centralConfigAvailable = function_exists('local_aiconfig_get_siteid');
-$centralConfigNote = $centralConfigAvailable 
+$centralconfigavailable = function_exists('local_aiconfig_get_siteid');
+$centralconfignote = $centralconfigavailable
     ? '<div class="alert alert-info">Using Central Config (local_aiconfig). Leave fields empty to use shared credentials.</div>'
     : '<div class="alert alert-warning">Install AI Grader Central Config (local_aiconfig) for shared credential management.</div>';
 
 $settings->add(new admin_setting_heading(
     'assignfeedback_aipdf/apiheading',
     'API Configuration',
-    $centralConfigNote
+    $centralconfignote
 ));
 
 $settings->add(new admin_setting_configtext(

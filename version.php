@@ -16,7 +16,7 @@
 
 /**
  * Version information for AI PDF Assignment Grader.
- * 
+ *
  * v1.1.3: Central Config priority fix - CRITICAL: Fixed class not found error
  * - ASSIGNSUBMISSION_FILE_FILEAREA constant now defined locally if not available
  * - Fixes fatal error when file submission plugin not loaded first
@@ -42,8 +42,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'assignfeedback_aipdf';
-$plugin->version   = 2026072300;
-$plugin->requires  = 2022041900;   // Moodle 4.0+ (tested)
-$plugin->supported = [400, 405];   // Moodle 4.0 to 4.5 (verified compatible)
+$plugin->version   = 2026120500;
+$plugin->requires  = 2024100700; // Moodle 4.5.
+$plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.1.12'; // FIX-CURL-BATCH: locallib.php switched from raw curl_init() to Moodle \curl wrapper + write_close(). No DB schema changes. Savepoint 2026051200503.
+$plugin->release   = '1.1.13';

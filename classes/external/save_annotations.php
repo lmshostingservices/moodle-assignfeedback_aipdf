@@ -16,7 +16,7 @@
 
 /**
  * External function to save PDF annotations.
- * 
+ *
  * v1.1.0 - SECURITY HARDENING
  * - Added IDOR prevention with full ownership chain validation
  * - Validates grade belongs to assignment
@@ -40,10 +40,22 @@ use external_function_parameters;
 use external_value;
 use external_single_structure;
 
+/**
+ * Save annotations.
+ *
+ * @package    assignfeedback_aipdf
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class save_annotations extends external_api {
     /** @var int Maximum annotation JSON size (5MB) */
     const MAX_ANNOTATION_SIZE = 5242880;
 
+    /**
+     * Execute parameters.
+     *
+     * @return external_function_parameters
+     */
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'gradeid' => new external_value(PARAM_INT, 'Grade ID'),
@@ -52,6 +64,14 @@ class save_annotations extends external_api {
         ]);
     }
 
+    /**
+     * Execute.
+     *
+     * @param int $gradeid
+     * @param int $assignmentid
+     * @param string $annotations
+     * @return array
+     */
     public static function execute(int $gradeid, int $assignmentid, string $annotations): array {
         global $DB, $USER;
 
@@ -61,16 +81,15 @@ class save_annotations extends external_api {
             'annotations' => $annotations,
         ]);
 
-        // ============================================================
         // SECURITY: Full ownership chain validation (IDOR prevention)
-        // ============================================================
+        // ============================================================.
 
         // 1. Get assignment and verify it exists
         $assignment = $DB->get_record('assign', ['id' => $params['assignmentid']], '*', MUST_EXIST);
 
         // 2. Get course module for this assignment
         $cm = get_coursemodule_from_instance('assign', $assignment->id, $assignment->course, false, MUST_EXIST);
-        
+
         // 3. Get and validate context
         $context = \context_module::instance($cm->id);
         self::validate_context($context);
@@ -95,11 +114,11 @@ class save_annotations extends external_api {
 
         // 7. CRITICAL: Verify grade->assignment matches the provided assignmentid
         if ((int)$grade->assignment !== (int)$params['assignmentid']) {
-            // Log suspicious access attempt - potential IDOR attack
+            // Log suspicious access attempt - potential IDOR attack.
             debugging('SECURITY: Grade/Assignment mismatch in save_annotations. ' .
                 'Grade assignment: ' . $grade->assignment . ', Provided: ' . $params['assignmentid'] .
                 ', User: ' . $USER->id, DEBUG_DEVELOPER);
-            
+
             return [
                 'success' => false,
                 'message' => 'Invalid grade/assignment combination',
@@ -107,11 +126,10 @@ class save_annotations extends external_api {
             ];
         }
 
-        // ============================================================
         // Input validation
-        // ============================================================
+        // ============================================================.
 
-        // Size limit check
+        // Size limit check.
         if (strlen($params['annotations']) > self::MAX_ANNOTATION_SIZE) {
             return [
                 'success' => false,
@@ -120,9 +138,9 @@ class save_annotations extends external_api {
             ];
         }
 
-        // JSON validation
-        $jsonValid = json_decode($params['annotations']);
-        if ($jsonValid === null && $params['annotations'] !== 'null' && $params['annotations'] !== '[]') {
+        // JSON validation.
+        $jsonvalid = json_decode($params['annotations']);
+        if ($jsonvalid === null && $params['annotations'] !== 'null' && $params['annotations'] !== '[]') {
             return [
                 'success' => false,
                 'message' => 'Invalid JSON format',
@@ -130,9 +148,8 @@ class save_annotations extends external_api {
             ];
         }
 
-        // ============================================================
         // Save annotations
-        // ============================================================
+        // ============================================================.
 
         $existing = $DB->get_record('assignfeedback_aipdf', ['grade' => $params['gradeid']]);
 
@@ -159,6 +176,11 @@ class save_annotations extends external_api {
         ];
     }
 
+    /**
+     * Execute returns.
+     *
+     * @return external_single_structure
+     */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'success' => new external_value(PARAM_BOOL, 'Whether save succeeded'),

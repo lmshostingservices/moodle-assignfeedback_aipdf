@@ -16,11 +16,11 @@
 
 /**
  * Privacy Subsystem implementation for AI PDF Assignment Grader.
- * 
+ *
  * v1.1.0 - COMPLETE GDPR IMPLEMENTATION
  * Implements all required privacy provider interfaces:
  * - get_contexts_for_userid
- * - export_user_data  
+ * - export_user_data
  * - delete_data_for_user
  * - delete_data_for_all_users_in_context
  *
@@ -40,12 +40,17 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use mod_assign\privacy\assign_plugin_request_data;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Provider.
+ *
+ * @package    assignfeedback_aipdf
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class provider implements
     \core_privacy\local\metadata\provider,
-    \core_privacy\local\request\plugin\provider,
     \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider,
     \mod_assign\privacy\assignfeedback_provider,
     \mod_assign\privacy\assignfeedback_user_provider {
     /**
@@ -305,12 +310,15 @@ class provider implements
             return;
         }
 
-        list($usersql, $userparams) = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+        [$usersql, $userparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
 
         // Delete usage records.
         $params = ['assignment' => $cm->instance] + $userparams;
-        $DB->delete_records_select('assignfeedback_aipdf_usage',
-            "assignment = :assignment AND userid $usersql", $params);
+        $DB->delete_records_select(
+            'assignfeedback_aipdf_usage',
+            "assignment = :assignment AND userid $usersql",
+            $params
+        );
 
         // Delete feedback records for grades belonging to these users.
         $sql = "DELETE FROM {assignfeedback_aipdf}
@@ -321,9 +329,8 @@ class provider implements
         $DB->execute($sql, $params);
     }
 
-    // ========================================
-    // mod_assign assignfeedback_provider methods
-    // ========================================
+    // Mod_assign assignfeedback_provider methods
+    // ========================================.
 
     /**
      * Export feedback data for a specific grade.
@@ -332,10 +339,10 @@ class provider implements
      */
     public static function export_feedback_user_data(assign_plugin_request_data $exportdata) {
         global $DB;
-        
+
         $grade = $exportdata->get_pluginobject();
         $record = $DB->get_record('assignfeedback_aipdf', ['grade' => $grade->id]);
-        
+
         if ($record) {
             $data = (object)[
                 'annotations' => $record->annotations,
@@ -343,7 +350,7 @@ class provider implements
                 'timecreated' => transform::datetime($record->timecreated),
                 'timemodified' => transform::datetime($record->timemodified),
             ];
-            
+
             writer::with_context($exportdata->get_context())
                 ->export_data(['AI PDF Feedback'], $data);
         }
@@ -356,7 +363,7 @@ class provider implements
      */
     public static function delete_feedback_for_context(assign_plugin_request_data $deletedata) {
         global $DB;
-        
+
         $assignid = $deletedata->get_assign()->get_instance()->id;
         $DB->delete_records('assignfeedback_aipdf', ['assignment' => $assignid]);
         $DB->delete_records('assignfeedback_aipdf_usage', ['assignment' => $assignid]);
@@ -369,7 +376,7 @@ class provider implements
      */
     public static function delete_feedback_for_grade(assign_plugin_request_data $deletedata) {
         global $DB;
-        
+
         $grade = $deletedata->get_pluginobject();
         $DB->delete_records('assignfeedback_aipdf', ['grade' => $grade->id]);
     }
@@ -381,7 +388,7 @@ class provider implements
      */
     public static function delete_feedback_for_grades(assign_plugin_request_data $deletedata) {
         global $DB;
-        
+
         $grades = $deletedata->get_grades();
         foreach ($grades as $grade) {
             $DB->delete_records('assignfeedback_aipdf', ['grade' => $grade->id]);
@@ -395,11 +402,11 @@ class provider implements
      */
     public static function get_userids_from_context(userlist $userlist) {
         $context = $userlist->get_context();
-        
+
         if (!$context instanceof \context_module) {
             return;
         }
-        
+
         // Get graders who have usage records.
         $sql = "SELECT u.userid
                   FROM {assignfeedback_aipdf_usage} u
@@ -407,7 +414,7 @@ class provider implements
                   JOIN {course_modules} cm ON cm.instance = a.id
                   JOIN {modules} m ON m.id = cm.module AND m.name = 'assign'
                  WHERE cm.id = :cmid";
-        
+
         $userlist->add_from_sql('userid', $sql, ['cmid' => $context->instanceid]);
     }
 }
