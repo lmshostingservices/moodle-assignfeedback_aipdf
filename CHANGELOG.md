@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.15 - 2026-12-07
+
+- README now describes the plugin, its requirements and installation, as the lms-labs.com store requires. No change to how the plugin works.
+
 ## 1.1.14 - 2026-12-05
 
 - Privacy: the plugin now declares in Moodle's privacy registry that it sends the grading teacher's user ID and username, page counts and the feedback text used for AI requests to the LMS Labs service (lms-labs.com).
