@@ -1,4 +1,4 @@
-# AI PDF Assignment Grader (assignfeedback_aipdf)
+# AI PDF Grader (assignfeedback_aipdf)
 
 ## Summary
 
@@ -16,7 +16,7 @@ A Moodle site with an LMS Labs Site ID and API key, and assignments that accept 
 
 ## Installation
 
-Site administration > Plugins > Install plugins, upload the ZIP, then run the upgrade. Turn on AI PDF Assignment
+Site administration > Plugins > Install plugins, upload the ZIP, then run the upgrade. Turn on AI PDF
 Grader in an assignment's Feedback types settings.
 
 ## Licence
