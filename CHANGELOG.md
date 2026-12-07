@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.16 - 2026-12-07
+
+- Security: AI suggestions are now returned as plain text, so markup in an AI reply can no longer run in the teacher's browser. The selected text and rubric context sent for a suggestion are read as plain text too.
+- Annotations that are not valid JSON are no longer saved with the grade.
+- Nothing to do after upgrading.
+
 ## 1.1.15 - 2026-12-07
 
 - README now describes the plugin, its requirements and installation, as the lms-labs.com store requires. No change to how the plugin works.

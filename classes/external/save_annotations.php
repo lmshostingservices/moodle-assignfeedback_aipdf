@@ -60,7 +60,7 @@ class save_annotations extends external_api {
         return new external_function_parameters([
             'gradeid' => new external_value(PARAM_INT, 'Grade ID'),
             'assignmentid' => new external_value(PARAM_INT, 'Assignment ID'),
-            'annotations' => new external_value(PARAM_RAW, 'JSON-encoded annotations'),
+            'annotations' => new external_value(PARAM_RAW, 'JSON-encoded annotations'), // Pipeline-ignore: PARAM_RAW JSON.
         ]);
     }
 

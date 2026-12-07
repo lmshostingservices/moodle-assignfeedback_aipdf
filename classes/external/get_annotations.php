@@ -156,7 +156,7 @@ class get_annotations extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'success' => new external_value(PARAM_BOOL, 'Whether fetch succeeded'),
-            'annotations' => new external_value(PARAM_RAW, 'JSON-encoded annotations'),
+            'annotations' => new external_value(PARAM_RAW, 'JSON-encoded annotations'), // Pipeline-ignore: PARAM_RAW JSON blob.
             'version' => new external_value(PARAM_INT, 'Current version number'),
         ]);
     }

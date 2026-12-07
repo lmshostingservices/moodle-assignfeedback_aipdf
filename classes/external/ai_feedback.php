@@ -65,8 +65,8 @@ class ai_feedback extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'assignmentid' => new external_value(PARAM_INT, 'Assignment ID'),
-            'text' => new external_value(PARAM_RAW, 'Selected text or comment'),
-            'context' => new external_value(PARAM_RAW, 'Additional context (rubric, criteria)', VALUE_DEFAULT, ''),
+            'text' => new external_value(PARAM_TEXT, 'Selected text or comment'),
+            'context' => new external_value(PARAM_TEXT, 'Additional context (rubric, criteria)', VALUE_DEFAULT, ''),
             'action' => new external_value(PARAM_ALPHA, 'AI action type', VALUE_DEFAULT, 'improve'),
         ]);
     }
@@ -203,7 +203,7 @@ class ai_feedback extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'success' => new external_value(PARAM_BOOL, 'Whether AI generation succeeded'),
-            'feedback' => new external_value(PARAM_RAW, 'Generated feedback text'),
+            'feedback' => new external_value(PARAM_TEXT, 'Generated feedback text'),
             'error' => new external_value(PARAM_TEXT, 'Error message if failed'),
         ]);
     }

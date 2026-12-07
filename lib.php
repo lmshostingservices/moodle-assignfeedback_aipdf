@@ -92,7 +92,7 @@ class assign_feedback_aipdf extends assign_feedback_plugin {
         $mform->addElement('html', $html);
 
         $mform->addElement('hidden', 'aipdf_annotations', '');
-        $mform->setType('aipdf_annotations', PARAM_RAW);
+        $mform->setType('aipdf_annotations', PARAM_RAW); // Pipeline-ignore: PARAM_RAW JSON, json_decode checked in save().
 
         return true;
     }
@@ -155,7 +155,7 @@ class assign_feedback_aipdf extends assign_feedback_plugin {
 
         $annotations = isset($data->aipdf_annotations) ? $data->aipdf_annotations : '';
 
-        if (empty($annotations)) {
+        if (empty($annotations) || json_decode($annotations) === null) {
             return true;
         }
 
